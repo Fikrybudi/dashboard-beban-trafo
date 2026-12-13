@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Monitoring Beban Trafo 20kV - ULP LABUAN</title>
+<title>Dashboard Monitoring Beban Trafo 20kV - ULP</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <style>
@@ -12,23 +12,28 @@ body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1923; colo
 .header { background: linear-gradient(135deg, #1a2a3a, #0d1b2a); padding: 16px 24px; border-bottom: 2px solid #1e88e5; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .header h1 { font-size: clamp(16px, 2.5vw, 22px); color: #64b5f6; }
 .header .subtitle { font-size: 11px; color: #78909c; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 16px 24px; }
-.card { background: #1a2a3a; border-radius: 10px; padding: 16px; border-left: 4px solid #1e88e5; }
-.card.critical { border-left-color: #ef5350; }
-.card.warning { border-left-color: #ff9800; }
-.card.success { border-left-color: #4caf50; }
-.card.info { border-left-color: #2196f3; }
-.card .label { font-size: 11px; color: #78909c; text-transform: uppercase; letter-spacing: 1px; }
-.card .value { font-size: clamp(22px, 3vw, 32px); font-weight: bold; color: #fff; margin-top: 4px; }
-.card .pct { font-size: 11px; color: #78909c; margin-top: 2px; }
+.eis-title { padding: 16px 24px 4px; color: #90caf9; font-size: 13px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+.eis { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 8px 24px 16px; }
+.eis-card { background: #1a2a3a; border-radius: 10px; padding: 12px 14px; border-left: 4px solid #1e88e5; }
+.eis-card .k-label { font-size: 10px; color: #78909c; text-transform: uppercase; letter-spacing: 0.5px; }
+.eis-card .k-value { font-size: clamp(18px, 2.2vw, 26px); font-weight: bold; color: #fff; margin-top: 2px; line-height: 1.1; }
+.eis-card .k-sub { font-size: 10px; color: #90a4ae; margin-top: 2px; }
+.eis-card.red { border-left-color: #ef5350; } .eis-card.red .k-value { color: #ef5350; }
+.eis-card.orange { border-left-color: #ff9800; } .eis-card.orange .k-value { color: #ffb74d; }
+.eis-card.green { border-left-color: #4caf50; } .eis-card.green .k-value { color: #81c784; }
+.eis-card.blue { border-left-color: #2196f3; } .eis-card.blue .k-value { color: #64b5f6; }
+.eis-card.gray { border-left-color: #78909c; } .eis-card.gray .k-value { color: #b0bec5; }
+.eis-card.purple { border-left-color: #ab47bc; } .eis-card.purple .k-value { color: #ce93d8; }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 16px; padding: 0 24px 16px; }
 .chart-box { background: #1a2a3a; border-radius: 10px; padding: 16px; }
 .chart-box h3 { font-size: 13px; color: #64b5f6; margin-bottom: 12px; }
 .chart-box canvas { max-height: 280px; }
 .filters { padding: 8px 24px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .filters input, .filters select { background: #1a2a3a; border: 1px solid #37474f; color: #e0e0e0; padding: 8px 12px; border-radius: 6px; font-size: 12px; }
-.filters input { width: 200px; }
+.filters input { width: 180px; }
 .filters select { width: 150px; }
+.filters .btn-reset { background: #37474f; color: #e0e0e0; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.filters .btn-reset:hover { background: #455a64; }
 .table-wrap { padding: 0 24px 24px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; }
 th { background: #1e88e5; color: #fff; padding: 10px 8px; text-align: center; position: sticky; top: 0; cursor: pointer; user-select: none; }
@@ -59,7 +64,7 @@ tr.anomali { border-left: 3px solid #ff9800; }
 <div class="header">
   <div>
     <h1>⚡ Dashboard Monitoring Beban Trafo 20kV</h1>
-    <div class="subtitle">ULP LABUAN, UP3 Banten Selatan</div>
+    <div class="subtitle">Executive Information System — ULP Banten Selatan</div>
   </div>
   <div class="subtitle" id="lastUpdate">Memuat data...</div>
 </div>
@@ -67,35 +72,35 @@ tr.anomali { border-left: 3px solid #ff9800; }
 <div id="loading" class="loading">⏳ Memuat data pengukuran_beban.csv...</div>
 <div id="content" style="display:none">
 
-<div class="cards" id="cards"></div>
-
-<div class="charts">
-  <div class="chart-box"><h3>📊 Distribusi Status Beban</h3><canvas id="chartStatus"></canvas></div>
-  <div class="chart-box"><h3>📊 Top 10 Penyulang - Gardu Overload</h3><canvas id="chartPenyulang"></canvas></div>
-  <div class="chart-box"><h3>📊 Top 10 Gardu Overload Tertinggi</h3><canvas id="chartTop"></canvas></div>
-</div>
+<div class="eis-title">📊 Executive Information System — Analisa &amp; Evaluasi</div>
+<div class="eis" id="eis"></div>
 
 <div class="filters">
-  <input type="text" id="search" placeholder="🔍 Cari gardu..." oninput="renderTable()">
-  <select id="filterStatus" onchange="renderTable()">
+  <select id="filterUlp" onchange="renderAll()"><option value="">Semua ULP</option></select>
+  <select id="filterStatus" onchange="renderAll()">
     <option value="">Semua Status</option>
     <option value="Overload">Overload</option>
     <option value="Normal">Normal</option>
     <option value="Underload">Underload</option>
   </select>
-  <select id="filterBalance" onchange="renderTable()">
+  <select id="filterBalance" onchange="renderAll()">
     <option value="">Semua Keseimbangan</option>
     <option value="Tidak Seimbang">Tidak Seimbang</option>
     <option value="Kurang Seimbang">Kurang Seimbang</option>
     <option value="Seimbang">Seimbang</option>
   </select>
-  <select id="filterPenyulang" onchange="renderTable()">
-    <option value="">Semua Penyulang</option>
-  </select>
-  <label style="font-size:12px;margin-left:8px;">
-    <input type="checkbox" id="filterAnomali" onchange="renderTable()"> Hanya Anomali
-  </label>
+  <select id="filterPenyulang" onchange="renderAll()"><option value="">Semua Penyulang</option></select>
+  <input type="text" id="search" placeholder="🔍 Cari gardu..." oninput="renderAll()">
+  <label style="font-size:12px;margin-left:4px;"><input type="checkbox" id="filterAnomali" onchange="renderAll()"> Anomali</label>
+  <button class="btn-reset" onclick="resetFilters()">↺ Reset</button>
   <span style="margin-left:auto;font-size:12px;color:#78909c;" id="resultCount"></span>
+</div>
+
+<div class="charts">
+  <div class="chart-box"><h3>📊 Distribusi Status Beban</h3><canvas id="chartStatus"></canvas></div>
+  <div class="chart-box"><h3>📊 Overload per Penyulang</h3><canvas id="chartPenyulang"></canvas></div>
+  <div class="chart-box"><h3>📊 Top 10 Gardu Overload</h3><canvas id="chartTop"></canvas></div>
+  <div class="chart-box"><h3>📊 Keseimbangan Fasa</h3><canvas id="chartBalance"></canvas></div>
 </div>
 
 <div class="table-wrap">
@@ -103,6 +108,7 @@ tr.anomali { border-left: 3px solid #ff9800; }
     <thead>
       <tr>
         <th onclick="sortTable('GARDU')">GARDU ↕</th>
+        <th onclick="sortTable('UNIT_LAYANAN')">ULP ↕</th>
         <th onclick="sortTable('PENYULANG')">PENYULANG ↕</th>
         <th onclick="sortTable('KAPASITAS')">KAP ↕</th>
         <th onclick="sortTable('max_beban')">BEBAN MAX ↕</th>
@@ -119,7 +125,7 @@ tr.anomali { border-left: 3px solid #ff9800; }
   </table>
 </div>
 
-<div class="footer">Dashboard Monitoring Beban Trafo &copy; 2026 ULP LABUAN | Data: pengukuran_beban.csv (client-side)</div>
+<div class="footer">Dashboard Monitoring Beban Trafo &copy; 2026 — EIS client-side | Data: pengukuran_beban.csv</div>
 </div>
 
 <div class="modal" id="detailModal">
@@ -131,15 +137,15 @@ tr.anomali { border-left: 3px solid #ff9800; }
 </div>
 
 <script>
-let rawRows = [];      // semua baris pengukuran
-let allData = [];      // agregat per gardu
-let filteredData = [];
+let rawRows = [];
+let allData = [];
 let sortCol = 'max_beban';
 let sortDir = -1;
+let charts = {};
 const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
-const mode = arr => { const c = {}; let best = arr[0], bc = 0; arr.forEach(x => { c[x]=(c[x]||0)+1; if(c[x]>bc){bc=c[x];best=x;} }); return best; };
+const mode = arr => { const c={}; arr.forEach(x=>c[x]=(c[x]||0)+1); const mx=Math.max(...Object.values(c)); return Object.keys(c).filter(k=>c[k]===mx).sort()[0]; };
+const pct = (n, t) => t ? (n/t*100).toFixed(1) + '%' : '0%';
 
-// Baca CSV client-side (rung 4: browser sendiri jadi "backend")
 Papa.parse('pengukuran_beban.csv', {
   download: true, header: true, skipEmptyLines: true,
   complete: res => { rawRows = res.data.filter(r => r.GARDU); aggregate(); init(); },
@@ -150,7 +156,7 @@ function aggregate() {
   const groups = {};
   rawRows.forEach(r => {
     const key = r.GARDU;
-    if (!groups[key]) groups[key] = { rows: [], GARDU: r.GARDU, UNIT_LAYANAN: r.UNIT_LAYANAN, PENYULANG: r.PENYULANG, KAPASITAS: num(r.KAPASITAS) };
+    if (!groups[key]) groups[key] = { rows: [], GARDU: r.GARDU, UNIT_LAYANAN: (r.UNIT_LAYANAN||'').trim(), PENYULANG: (r.PENYULANG||'').trim(), KAPASITAS: num(r.KAPASITAS) };
     groups[key].rows.push(r);
   });
   allData = Object.values(groups).map(g => {
@@ -158,7 +164,6 @@ function aggregate() {
     const arus = g.rows.map(r => num(r.arus_rata2));
     const maxBeban = Math.max(...beban), minBeban = Math.min(...beban);
     const hasZero = arus.some(a => a === 0), hasNonzero = arus.some(a => a > 0);
-    const isAnomali = (hasZero && hasNonzero) || (maxBeban - minBeban > 50) || maxBeban > 150;
     return {
       GARDU: g.GARDU, UNIT_LAYANAN: g.UNIT_LAYANAN, PENYULANG: g.PENYULANG, KAPASITAS: g.KAPASITAS,
       max_beban: maxBeban,
@@ -170,7 +175,7 @@ function aggregate() {
       n_ukur: g.rows.length,
       status: mode(g.rows.map(r => (r.status_beban_trafo||'').trim())),
       kondisi: mode(g.rows.map(r => (r.kondisi_fasa_max||'').trim())),
-      is_anomali: isAnomali,
+      is_anomali: (hasZero && hasNonzero) || (maxBeban - minBeban > 50) || maxBeban > 150,
       _rows: g.rows
     };
   });
@@ -179,66 +184,32 @@ function aggregate() {
 function init() {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('content').style.display = 'block';
-  filteredData = [...allData];
-  renderCards(); renderCharts(); populateFilters(); renderTable();
-  document.getElementById('lastUpdate').textContent = 'Data: ' + allData.length + ' gardu | ' + new Date().toLocaleDateString('id-ID');
-}
-
-function renderCards() {
-  const total = allData.length;
-  const overload = allData.filter(d => d.status === 'Overload').length;
-  const underload = allData.filter(d => d.status === 'Underload' && d.max_beban < 20).length;
-  const unbalance = allData.filter(d => d.max_unbalance > 25).length;
-  const anomali = allData.filter(d => d.is_anomali).length;
-  document.getElementById('cards').innerHTML = `
-    <div class="card info"><div class="label">Total Gardu</div><div class="value">${total}</div><div class="pct">10 Penyulang</div></div>
-    <div class="card critical"><div class="label">Overload</div><div class="value">${overload}</div><div class="pct">${(overload/total*100).toFixed(1)}%</div></div>
-    <div class="card warning"><div class="label">Underload &lt;20%</div><div class="value">${underload}</div><div class="pct">${(underload/total*100).toFixed(1)}%</div></div>
-    <div class="card warning"><div class="label">Tidak Seimbang</div><div class="value">${unbalance}</div><div class="pct">${(unbalance/total*100).toFixed(1)}%</div></div>
-    <div class="card critical"><div class="label">⚠ Anomali</div><div class="value">${anomali}</div><div class="pct">${(anomali/total*100).toFixed(1)}%</div></div>`;
-}
-
-function renderCharts() {
-  const sc = {Overload:0, Normal:0, Underload:0};
-  allData.forEach(d => { if (sc[d.status] !== undefined) sc[d.status]++; });
-  new Chart(document.getElementById('chartStatus'), {
-    type: 'doughnut',
-    data: { labels: ['Overload','Normal','Underload'], datasets: [{ data: [sc.Overload,sc.Normal,sc.Underload], backgroundColor: ['#ef5350','#4caf50','#78909c'], borderColor: '#0f1923', borderWidth: 2 }] },
-    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#b0bec5', font: {size:11} } } } }
-  });
-  const pm = {};
-  allData.forEach(d => { if(!pm[d.PENYULANG]) pm[d.PENYULANG]={total:0,overload:0}; pm[d.PENYULANG].total++; if(d.status==='Overload') pm[d.PENYULANG].overload++; });
-  const sp = Object.entries(pm).sort((a,b)=>b[1].overload-a[1].overload).slice(0,10);
-  new Chart(document.getElementById('chartPenyulang'), {
-    type: 'bar',
-    data: { labels: sp.map(p=>p[0]), datasets: [{ label:'Overload', data: sp.map(p=>p[1].overload), backgroundColor:'#ef5350', borderRadius:4 }, { label:'Total', data: sp.map(p=>p[1].total), backgroundColor:'#37474f', borderRadius:4 }] },
-    options: { indexAxis:'y', responsive:true, scales:{ x:{ticks:{color:'#78909c'},grid:{color:'#263238'}}, y:{ticks:{color:'#b0bec5',font:{size:10}},grid:{display:false}} }, plugins:{ legend:{labels:{color:'#b0bec5',font:{size:10}}} } }
-  });
-  const t10 = allData.filter(d=>d.status==='Overload').sort((a,b)=>b.max_beban-a.max_beban).slice(0,10);
-  new Chart(document.getElementById('chartTop'), {
-    type: 'bar',
-    data: { labels: t10.map(d=>d.GARDU), datasets: [{ label:'Beban Max %', data: t10.map(d=>d.max_beban), backgroundColor: t10.map(d=>d.max_beban>130?'#b71c1c':d.max_beban>100?'#ef5350':'#ff9800'), borderRadius:6 }] },
-    options: { responsive:true, scales:{ y:{beginAtZero:true,ticks:{color:'#78909c',callback:v=>v+'%'},grid:{color:'#263238'}}, x:{ticks:{color:'#b0bec5',font:{size:10}},grid:{display:false}} }, plugins:{legend:{display:false}} }
-  });
+  populateFilters();
+  renderAll();
+  document.getElementById('lastUpdate').textContent = 'Data: ' + allData.length + ' gardu, ' + rawRows.length + ' pengukuran | ' + new Date().toLocaleDateString('id-ID');
 }
 
 function populateFilters() {
+  const ulps = [...new Set(allData.map(d=>d.UNIT_LAYANAN))].sort();
   const ps = [...new Set(allData.map(d=>d.PENYULANG))].sort();
-  const sel = document.getElementById('filterPenyulang');
-  ps.forEach(p => { const o=document.createElement('option'); o.value=p; o.textContent=p; sel.appendChild(o); });
+  const fill = (id, vals) => { const s=document.getElementById(id); vals.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o);}); };
+  fill('filterUlp', ulps);
+  fill('filterPenyulang', ps);
 }
 
 function applyFilters() {
   let data = [...allData];
-  const search = document.getElementById('search').value.toLowerCase();
+  const ulp = document.getElementById('filterUlp').value;
   const status = document.getElementById('filterStatus').value;
   const balance = document.getElementById('filterBalance').value;
   const penyulang = document.getElementById('filterPenyulang').value;
+  const search = document.getElementById('search').value.toLowerCase();
   const anomali = document.getElementById('filterAnomali').checked;
-  if (search) data = data.filter(d => d.GARDU.toLowerCase().includes(search) || d.PENYULANG.toLowerCase().includes(search));
+  if (ulp) data = data.filter(d => d.UNIT_LAYANAN === ulp);
   if (status) data = data.filter(d => d.status === status);
   if (balance) data = data.filter(d => d.kondisi === balance);
   if (penyulang) data = data.filter(d => d.PENYULANG === penyulang);
+  if (search) data = data.filter(d => d.GARDU.toLowerCase().includes(search) || d.PENYULANG.toLowerCase().includes(search));
   if (anomali) data = data.filter(d => d.is_anomali);
   data.sort((a,b) => {
     let va = a[sortCol], vb = b[sortCol];
@@ -248,16 +219,103 @@ function applyFilters() {
   return data;
 }
 
-function renderTable() {
-  filteredData = applyFilters();
-  document.getElementById('resultCount').textContent = filteredData.length + ' gardu';
-  document.querySelector('#dataTable tbody').innerHTML = filteredData.map(d => {
+function resetFilters() {
+  document.getElementById('filterUlp').value = '';
+  document.getElementById('filterStatus').value = '';
+  document.getElementById('filterBalance').value = '';
+  document.getElementById('filterPenyulang').value = '';
+  document.getElementById('search').value = '';
+  document.getElementById('filterAnomali').checked = false;
+  renderAll();
+}
+
+function renderAll() {
+  const data = applyFilters();
+  renderEIS(data);
+  renderCharts(data);
+  renderTable(data);
+}
+
+function renderEIS(data) {
+  const t = data.length;
+  const ov = data.filter(d=>d.status==='Overload').length;
+  const un = data.filter(d=>d.status==='Underload').length;
+  const no = data.filter(d=>d.status==='Normal').length;
+  const td = data.filter(d=>d.kondisi==='Tidak Seimbang').length;
+  const kr = data.filter(d=>d.kondisi==='Kurang Seimbang').length;
+  const sb = data.filter(d=>d.kondisi==='Seimbang').length;
+  const anom = data.filter(d=>d.is_anomali).length;
+  const pengukuran = data.reduce((a,b)=>a+b.n_ukur,0);
+  const bebanMax = t ? Math.max(...data.map(d=>d.max_beban)) : 0;
+  const bebanAvg = t ? data.reduce((a,b)=>a+b.avg_beban,0)/t : 0;
+  const unbalAvg = t ? data.reduce((a,b)=>a+b.max_unbalance,0)/t : 0;
+  const ulpN = new Set(data.map(d=>d.UNIT_LAYANAN)).size;
+  const penyN = new Set(data.map(d=>d.PENYULANG)).size;
+
+  const cards = [
+    { cls:'blue',  label:'Total Gardu', v:t, sub:penyN + ' penyulang' },
+    { cls:'blue',  label:'Total Pengukuran', v:pengukuran, sub:ulpN + ' ULP' },
+    { cls:'red',   label:'Overload', v:ov, sub:pct(ov,t) },
+    { cls:'green', label:'Normal', v:no, sub:pct(no,t) },
+    { cls:'gray',  label:'Underload', v:un, sub:pct(un,t) },
+    { cls:'orange',label:'Tidak Seimbang', v:td, sub:pct(td,t) },
+    { cls:'blue',  label:'Kurang Seimbang', v:kr, sub:pct(kr,t) },
+    { cls:'green', label:'Seimbang', v:sb, sub:pct(sb,t) },
+    { cls:'purple',label:'⚠ Anomali', v:anom, sub:pct(anom,t) },
+    { cls:'red',   label:'Beban Maks', v:bebanMax.toFixed(0)+'%', sub:'tertinggi' },
+    { cls:'blue',  label:'Beban Rata-rata', v:bebanAvg.toFixed(0)+'%', sub:'semua gardu' },
+    { cls:'orange',label:'Unbalance Rata2', v:unbalAvg.toFixed(0)+'%', sub:'standar ≤15%' },
+  ];
+  document.getElementById('eis').innerHTML = cards.map(c =>
+    `<div class="eis-card ${c.cls}"><div class="k-label">${c.label}</div><div class="k-value">${c.v}</div><div class="k-sub">${c.sub}</div></div>`
+  ).join('');
+}
+
+function renderCharts(data) {
+  const mk = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); };
+
+  const sc = {Overload:0, Normal:0, Underload:0};
+  data.forEach(d => { if (sc[d.status] !== undefined) sc[d.status]++; });
+  mk('chartStatus', {
+    type: 'doughnut',
+    data: { labels: ['Overload','Normal','Underload'], datasets: [{ data: [sc.Overload,sc.Normal,sc.Underload], backgroundColor: ['#ef5350','#4caf50','#78909c'], borderColor: '#0f1923', borderWidth: 2 }] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#b0bec5', font: {size:11} } } } }
+  });
+
+  const pm = {};
+  data.forEach(d => { if(!pm[d.PENYULANG]) pm[d.PENYULANG]={total:0,overload:0}; pm[d.PENYULANG].total++; if(d.status==='Overload') pm[d.PENYULANG].overload++; });
+  const sp = Object.entries(pm).sort((a,b)=>b[1].overload-a[1].overload).slice(0,10);
+  mk('chartPenyulang', {
+    type: 'bar',
+    data: { labels: sp.map(p=>p[0]), datasets: [{ label:'Overload', data: sp.map(p=>p[1].overload), backgroundColor:'#ef5350', borderRadius:4 }, { label:'Total', data: sp.map(p=>p[1].total), backgroundColor:'#37474f', borderRadius:4 }] },
+    options: { indexAxis:'y', responsive:true, scales:{ x:{ticks:{color:'#78909c'},grid:{color:'#263238'}}, y:{ticks:{color:'#b0bec5',font:{size:10}},grid:{display:false}} }, plugins:{ legend:{labels:{color:'#b0bec5',font:{size:10}}} } }
+  });
+
+  const t10 = data.filter(d=>d.status==='Overload').sort((a,b)=>b.max_beban-a.max_beban).slice(0,10);
+  mk('chartTop', {
+    type: 'bar',
+    data: { labels: t10.map(d=>d.GARDU), datasets: [{ label:'Beban Max %', data: t10.map(d=>d.max_beban), backgroundColor: t10.map(d=>d.max_beban>130?'#b71c1c':d.max_beban>100?'#ef5350':'#ff9800'), borderRadius:6 }] },
+    options: { responsive:true, scales:{ y:{beginAtZero:true,ticks:{color:'#78909c',callback:v=>v+'%'},grid:{color:'#263238'}}, x:{ticks:{color:'#b0bec5',font:{size:10}},grid:{display:false}} }, plugins:{legend:{display:false}} }
+  });
+
+  const bc = {Tidak:0, Kurang:0, Seimbang:0};
+  data.forEach(d => { if (d.kondisi==='Tidak Seimbang') bc.Tidak++; else if (d.kondisi==='Kurang Seimbang') bc.Kurang++; else if (d.kondisi==='Seimbang') bc.Seimbang++; });
+  mk('chartBalance', {
+    type: 'bar',
+    data: { labels: ['Tidak Seimbang','Kurang Seimbang','Seimbang'], datasets: [{ label:'Gardu', data: [bc.Tidak,bc.Kurang,bc.Seimbang], backgroundColor: ['#ff9800','#2196f3','#4caf50'], borderRadius:6 }] },
+    options: { responsive:true, scales:{ y:{beginAtZero:true,ticks:{color:'#78909c'},grid:{color:'#263238'}}, x:{ticks:{color:'#b0bec5'},grid:{display:false}} }, plugins:{legend:{display:false}} }
+  });
+}
+
+function renderTable(data) {
+  document.getElementById('resultCount').textContent = data.length + ' gardu';
+  document.querySelector('#dataTable tbody').innerHTML = data.map(d => {
     const rc = (d.status==='Overload'?' overload':'') + (d.is_anomali?' anomali':'');
     const sb = d.status==='Overload'?'badge-overload':d.status==='Underload'?'badge-underload':'badge-normal';
-    const bb = d.kondisi.includes('Tidak')?'badge-unbalance':d.kondisi.includes('Kurang')?'badge-balance':'badge-normal';
+    const bb = d.kondisi==='Tidak Seimbang'?'badge-unbalance':d.kondisi==='Kurang Seimbang'?'badge-balance':'badge-normal';
     const af = d.is_anomali?' ⚠':'';
     return `<tr class="${rc}">
-      <td>${d.GARDU}${af}</td><td>${d.PENYULANG}</td><td>${d.KAPASITAS} kVA</td>
+      <td>${d.GARDU}${af}</td><td>${d.UNIT_LAYANAN}</td><td>${d.PENYULANG}</td><td>${d.KAPASITAS} kVA</td>
       <td style="font-weight:bold;color:${d.max_beban>100?'#ef5350':d.max_beban>80?'#ff9800':'#e0e0e0'}">${d.max_beban.toFixed(0)}%</td>
       <td>${d.avg_beban.toFixed(0)}%</td>
       <td style="color:${d.max_unbalance>25?'#ff9800':'#e0e0e0'}">${d.max_unbalance.toFixed(0)}%</td>
@@ -272,14 +330,14 @@ function renderTable() {
 
 function sortTable(col) {
   if (sortCol === col) sortDir *= -1; else { sortCol = col; sortDir = -1; }
-  renderTable();
+  renderAll();
 }
 
 function showDetail(gardu) {
   const d = allData.find(x => x.GARDU === gardu);
   if (!d) return;
   const rows = [...d._rows].sort((a,b) => String(a.tanggal_ukur).localeCompare(String(b.tanggal_ukur)));
-  document.getElementById('modalTitle').textContent = '📋 Riwayat Pengukuran: ' + gardu + ' (' + d.PENYULANG + ', ' + d.KAPASITAS + ' kVA)';
+  document.getElementById('modalTitle').textContent = '📋 Riwayat Pengukuran: ' + gardu + ' (' + d.UNIT_LAYANAN + ' / ' + d.PENYULANG + ', ' + d.KAPASITAS + ' kVA)';
   let html = '<table><thead><tr><th>TANGGAL</th><th>WAKTU</th><th>R (A)</th><th>S (A)</th><th>T (A)</th><th>ARUS RATA</th><th>BEBAN %</th><th>UNBAL %</th><th>STATUS</th></tr></thead><tbody>';
   const lastIdx = rows.length - 1;
   rows.forEach((m, i) => {
